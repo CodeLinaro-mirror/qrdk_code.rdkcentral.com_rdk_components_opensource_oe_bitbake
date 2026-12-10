@@ -1067,11 +1067,18 @@ def compare_sigfiles(a, b, recursecb=None, color=False, collapsed=False):
             output.append(color_format("{color_title}Dependency on Variable %s was removed") % (dep))
 
 
-    changed, added, removed = dict_diff(a_data['varvals'], b_data['varvals'])
+    # Variables can hold boolean values so compare as strings
+    # that is how they are hashed
+    def strvals(varvals):
+        return {k: str(v) if isinstance(v, bool) else v for k, v in varvals.items()}
+
+    a_varvals = strvals(a_data['varvals'])
+    b_varvals = strvals(b_data['varvals'])
+    changed, added, removed = dict_diff(a_varvals, b_varvals)
     if changed:
         for dep in sorted(changed):
-            oldval = a_data['varvals'][dep]
-            newval = b_data['varvals'][dep]
+            oldval = a_varvals[dep]
+            newval = b_varvals[dep]
             if newval and oldval and ('\n' in oldval or '\n' in newval):
                 diff = difflib.unified_diff(oldval.splitlines(), newval.splitlines(), lineterm='')
                 # Cut off the first two lines, since we aren't interested in
